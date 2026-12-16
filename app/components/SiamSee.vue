@@ -8,6 +8,7 @@ import titleUrl from '~/assets/img/title.webp?inline'
 
 const emit = defineEmits<{ confirm: [] }>()
 const { phase, sticks, begin, draw, reveal, finish } = useGame()
+const sound = useSound()
 const { embedded } = useEmbed() // ไม่ได้ฝังในเว็บหวย = ไม่มีโพยให้เพิ่มเลข
 
 const bgStyle = { backgroundImage: `url(${bgUrl})` }
@@ -104,12 +105,14 @@ function vibrate(p: number | number[]) {
 // ---------- ปุ่มหลัก ----------
 async function onMainButton() {
   if (phase.value === 'ready') {
+    sound.tap() // ต้องอยู่ก่อน await ไม่งั้น iOS ไม่ยอมเปิดเสียง
     await enableMotion() // iOS ต้องขออนุญาตจากการกดปุ่ม
     energy.value = 0
     shakeSec = 0
     begin()
   } else if (phase.value === 'done') {
     emit('confirm')
+    sound.coin()
     added.value = true
     toast.value = 'เพิ่มเลขเข้าโพยแล้ว'
     later(1800, () => (toast.value = ''))
@@ -129,6 +132,7 @@ function addShake(amount: number, dir: number) {
   const cap = (shakeSec / MIN_SHAKE_SEC) * 100
   energy.value = Math.min(100, cap, energy.value + amount)
   push = Math.max(-1, Math.min(1, push + dir * 0.35))
+  sound.rattle(energy.value / 100)
   const now = performance.now()
   if (now - lastBuzz > 260) {
     vibrate(Math.round(15 + energy.value * 0.35)) // สั่นเบาๆ ตามแรงเขย่า
@@ -234,7 +238,11 @@ function startClimax() {
   // สั่นถี่ขึ้นและนานขึ้นเรื่อยๆ ตลอดฉากลุ้น (~1.9 วิ)
   vibrate([60, 60, 70, 55, 80, 50, 90, 45, 100, 40, 115, 35, 130, 30, 150, 25, 170, 20, 200])
 
+  // เสียงไม้รัวดังขึ้นจนก้านหลุด
+  for (let ms = 0; ms < CLIMAX_MS; ms += 90) later(ms, () => sound.rattle(0.4 + (ms / CLIMAX_MS) * 0.6))
+
   later(CLIMAX_MS, () => {
+    sound.gong()
     flash.value = true
     burst.value = true
     vibrate([400, 60, 120])
@@ -254,6 +262,7 @@ function startClimax() {
       later(t, () => {
         display.value[i]![j] = digit
         locked.value[i]![j] = true
+        sound.lock(i * num.length + j)
         vibrate(25)
       })
       t += 300
@@ -263,6 +272,7 @@ function startClimax() {
   later(t + 250, () => {
     clearInterval(rollTimer)
     finish()
+    sound.done()
     vibrate([40, 30, 80])
   })
 }
@@ -278,6 +288,7 @@ function clearRound() {
   added.value = false
 }
 function again() {
+  sound.tap()
   clearRound()
   begin()
 }

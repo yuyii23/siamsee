@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { phase, numbers, reset } = useGame()
 const { shoot, clear: clearPicks } = usePicks()
+const sound = useSound()
 const { embedded, start: startEmbed } = useEmbed()
 onMounted(startEmbed)
 
@@ -19,6 +20,7 @@ function onConfirm() {
 }
 
 function onRestart() {
+  sound.tap()
   clearPicks()
   reset()
 }
@@ -29,7 +31,7 @@ function onRestart() {
     <SiamSee class="app__game" @confirm="onConfirm" />
     <div class="panel">
       <!-- กรอกเลขและแทงได้เมื่อฝังในเว็บหวยและเขย่าเสร็จแล้ว นอกนั้นมีแค่ข้อความสถานะ -->
-      <NumberBar v-if="embedded && phase === 'done'" :hint="hint" can-restart @restart="onRestart" />
+      <NumberBar v-if="embedded && phase === 'done'" :hint="hint" can-restart @shoot="sound.tap()" @bet="sound.tap()" @restart="onRestart" />
       <p v-else class="status" role="status">{{ hint }}</p>
     </div>
   </div>
